@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>數字記憶王</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            background:#1a1a2e; color:#fff;
+            font-family:'Segoe UI',sans-serif;
+            display:flex; flex-direction:column;
+            align-items:center; justify-content:center;
+            height:100vh; gap:16px;
+        }
+        h2 { font-size:1.4rem; color:#FFD700; }
+        #info { font-size:.95rem; color:#aaa; }
+        #display {
+            font-size:2.8rem; font-weight:800; letter-spacing:10px;
+            color:#4A6CF7; min-height:60px;
+            background:rgba(74,108,247,.1); border-radius:12px;
+            padding:12px 30px; min-width:300px; text-align:center;
+        }
+        #numPad {
+            display:grid; grid-template-columns:repeat(3,70px); gap:10px;
+        }
+        #numPad button {
+            height:60px; font-size:1.5rem; font-weight:700;
+            background:#16213e; color:#fff;
+            border:2px solid #4A6CF7; border-radius:10px; cursor:pointer;
+            transition:background .15s;
+        }
+        #numPad button:hover { background:#4A6CF7; }
+        #input {
+            font-size:2rem; letter-spacing:8px; color:#FFD700;
+            min-height:50px; min-width:300px; text-align:center;
+        }
+        #msg { font-size:1rem; min-height:1.4em; color:#FF6B6B; }
+        #startBtn {
+            padding:10px 30px; background:#4A6CF7; color:#fff;
+            border:none; border-radius:20px; font-size:1rem; font-weight:700;
+            cursor:pointer;
+        }
+        #startBtn:hover { background:#7B5CF7; }
+    </style>
+</head>
+<body>
+    <h2>🧠 數字記憶王</h2>
+    <div id="info">等級：<strong id="level">1</strong> | 分數：<strong id="score">0</strong></div>
+    <div id="display">?</div>
+    <div id="input"></div>
+
+    <!-- 數字鍵盤 -->
+    <div id="numPad" style="display:none;">
+        <button onclick="pressNum(7)">7</button>
+        <button onclick="pressNum(8)">8</button>
+        <button onclick="pressNum(9)">9</button>
+        <button onclick="pressNum(4)">4</button>
+        <button onclick="pressNum(5)">5</button>
+        <button onclick="pressNum(6)">6</button>
+        <button onclick="pressNum(1)">1</button>
+        <button onclick="pressNum(2)">2</button>
+        <button onclick="pressNum(3)">3</button>
+        <button onclick="pressNum(0)" style="grid-column:2;">0</button>
+    </div>
+
+    <div id="msg"></div>
+    <button id="startBtn" onclick="startGame()">開始遊戲</button>
+
+    <script>
+        let sequence = [], userInput = [], level = 1, score = 0;
+        let showing = false;
+
+        function startGame() {
+            level = 1; score = 0;
+            document.getElementById('level').textContent = 1;
+            document.getElementById('score').textContent = 0;
+            document.getElementById('msg').textContent = '';
+            document.getElementById('startBtn').style.display = 'none';
+            nextRound();
+        }
+
+        function nextRound() {
+            userInput = [];
+            sequence = [];
+            document.getElementById('input').textContent = '';
+            document.getElementById('numPad').style.display = 'none';
+            showing = true;
+
+            // 生成數字序列（長度 = 等級 + 2）
+            const len = level + 2;
+            for (let i = 0; i < len; i++) {
+                sequence.push(Math.floor(Math.random() * 10));
+            }
+
+            // 逐一展示數字
+            let i = 0;
+            document.getElementById('display').textContent = '準備...';
+            setTimeout(() => {
+                const timer = setInterval(() => {
+                    document.getElementById('display').textContent = sequence[i];
+                    i++;
+                    if (i >= sequence.length) {
+                        clearInterval(timer);
+                        setTimeout(() => {
+                            document.getElementById('display').textContent = '請輸入！';
+                            document.getElementById('numPad').style.display = 'grid';
+                            showing = false;
+                        }, 600);
+                    }
+                }, 700);
+            }, 600);
+        }
+
+        function pressNum(n) {
+            if (showing) return;
+            userInput.push(n);
+            document.getElementById('input').textContent = userInput.join(' ');
+
+            if (userInput.length === sequence.length) {
+                // 驗證答案
+                const correct = userInput.every((v, i) => v === sequence[i]);
+                if (correct) {
+                    score += level * 100;
+                    level++;
+                    document.getElementById('score').textContent = score;
+                    document.getElementById('level').textContent = level;
+                    document.getElementById('msg').textContent = '✅ 正確！進入下一關';
+                    document.getElementById('numPad').style.display = 'none';
+                    setTimeout(nextRound, 1000);
+                } else {
+                    document.getElementById('msg').textContent = `❌ 錯誤！正確答案：${sequence.join(' ')} | 最終分數：${score}`;
+                    document.getElementById('numPad').style.display = 'none';
+                    document.getElementById('startBtn').style.display = 'inline-block';
+                    document.getElementById('startBtn').textContent = '再玩一次';
+                }
+            }
+        }
+    </script>
+</body>
+</html>

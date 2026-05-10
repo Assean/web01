@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>經典打磚塊</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #1a1a2e;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            font-family: 'Segoe UI', sans-serif;
+            color: #fff;
+        }
+        #scoreBoard {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+        canvas {
+            border: 2px solid #4A6CF7;
+            border-radius: 8px;
+            background: #0f0f23;
+        }
+        #message {
+            margin-top: 12px;
+            font-size: 1.1rem;
+            min-height: 1.5em;
+            color: #FFD700;
+        }
+        #startBtn {
+            margin-top: 12px;
+            padding: 8px 28px;
+            background: #4A6CF7;
+            color: #fff;
+            border: none;
+            border-radius: 20px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background .2s;
+        }
+        #startBtn:hover { background: #7B5CF7; }
+    </style>
+</head>
+<body>
+    <div id="scoreBoard">
+        <span>分數：<span id="scoreVal">0</span></span>
+        <span>生命：<span id="livesVal">3</span></span>
+    </div>
+    <canvas id="gameCanvas" width="480" height="320"></canvas>
+    <div id="message">按「開始遊戲」或 Space 鍵開始！</div>
+    <button id="startBtn" onclick="startGame()">開始遊戲</button>
+
+    <script>
+        /* ---- 打磚塊遊戲核心 ---- */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx    = canvas.getContext('2d');
+
+        // 遊戲狀態
+        let score = 0, lives = 3, running = false, animId = null;
+
+        // 球
+        const ball = { x: 240, y: 260, vx: 3, vy: -3, r: 8 };
+
+        // 板子
+        const paddle = { x: 180, y: 305, w: 80, h: 10, speed: 6 };
+
+        // 鍵盤狀態
+        const keys = {};
+        document.addEventListener('keydown', e => {
+            keys[e.key] = true;
+            if (e.key === ' ' && !running) startGame();
+        });
+        document.addEventListener('keyup', e => { keys[e.key] = false; });
+
+        // 磚塊設定
+        const COLS = 10, ROWS = 4;
+        const bW = 44, bH = 18, bPad = 2, bOffX = 4, bOffY = 20;
+        const COLORS = ['#FF6B6B','#FFD700','#4A6CF7','#48BB78'];
+        let bricks = [];
+
+        function initBricks() {
+            bricks = [];
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    bricks.push({ x: bOffX + c*(bW+bPad), y: bOffY + r*(bH+bPad), alive: true });
+                }
+            }
+        }
+
+        function resetBall() {
+            ball.x = 240; ball.y = 260;
+            ball.vx = (Math.random() > .5 ? 1 : -1) * 3;
+            ball.vy = -3;
+        }
+
+        function startGame() {
+            if (running) return;
+            score = 0; lives = 3;
+            document.getElementById('scoreVal').textContent = 0;
+            document.getElementById('livesVal').textContent = 3;
+            document.getElementById('message').textContent = '';
+            document.getElementById('startBtn').style.display = 'none';
+            initBricks();
+            resetBall();
+            paddle.x = 180;
+            running = true;
+            loop();
+        }
+
+        function loop() {
+            update();
+            draw();
+            if (running) animId = requestAnimationFrame(loop);
+        }
+
+        function update() {
+            // 板子移動
+            if ((keys['ArrowLeft'] || keys['a']) && paddle.x > 0)
+                paddle.x -= paddle.speed;
+            if ((keys['ArrowRight'] || keys['d']) && paddle.x + paddle.w < canvas.width)
+                paddle.x += paddle.speed;
+
+            // 球移動
+            ball.x += ball.vx;
+            ball.y += ball.vy;
+
+            // 左右牆壁碰撞
+            if (ball.x - ball.r < 0)   { ball.x = ball.r;  ball.vx = Math.abs(ball.vx); }
+            if (ball.x + ball.r > canvas.width) { ball.x = canvas.width - ball.r; ball.vx = -Math.abs(ball.vx); }
+            // 上牆碰撞
+            if (ball.y - ball.r < 0)   { ball.y = ball.r;  ball.vy = Math.abs(ball.vy); }
+
+            // 板子碰撞
+            if (ball.y + ball.r >= paddle.y &&
+                ball.y + ball.r <= paddle.y + paddle.h + 4 &&
+                ball.x >= paddle.x - ball.r &&
+                ball.x <= paddle.x + paddle.w + ball.r) {
+                // 依撞擊位置改變 vx
+                const rel = (ball.x - (paddle.x + paddle.w/2)) / (paddle.w/2);
+                ball.vx = rel * 5;
+                ball.vy = -Math.abs(ball.vy);
+            }
+
+            // 球落下 → 失去一命
+            if (ball.y - ball.r > canvas.height) {
+                lives--;
+                document.getElementById('livesVal').textContent = lives;
+                if (lives <= 0) {
+                    running = false;
+                    document.getElementById('message').textContent = `遊戲結束！最終分數：${score}`;
+                    document.getElementById('startBtn').style.display = 'inline-block';
+                    document.getElementById('startBtn').textContent = '再玩一次';
+                } else {
+                    resetBall();
+                }
+            }
+
+            // 磚塊碰撞
+            bricks.forEach(b => {
+                if (!b.alive) return;
+                if (ball.x + ball.r > b.x && ball.x - ball.r < b.x + bW &&
+                    ball.y + ball.r > b.y && ball.y - ball.r < b.y + bH) {
+                    b.alive = false;
+                    ball.vy = -ball.vy;
+                    score += 10;
+                    document.getElementById('scoreVal').textContent = score;
+                }
+            });
+
+            // 全部磚塊消除 → 過關
+            if (bricks.every(b => !b.alive)) {
+                running = false;
+                document.getElementById('message').textContent = `🎉 過關！分數：${score}`;
+                document.getElementById('startBtn').style.display = 'inline-block';
+                document.getElementById('startBtn').textContent = '再玩一次';
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 磚塊
+            bricks.forEach((b, i) => {
+                if (!b.alive) return;
+                const row = Math.floor(i / COLS);
+                ctx.fillStyle = COLORS[row % COLORS.length];
+                ctx.beginPath();
+                ctx.roundRect(b.x, b.y, bW, bH, 4);
+                ctx.fill();
+            });
+
+            // 球
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI*2);
+            ctx.fillStyle = '#fff';
+            ctx.fill();
+
+            // 板子
+            ctx.fillStyle = '#4A6CF7';
+            ctx.beginPath();
+            ctx.roundRect(paddle.x, paddle.y, paddle.w, paddle.h, 5);
+            ctx.fill();
+        }
+
+        // 初始畫面
+        initBricks();
+        draw();
+    </script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>快速點擊</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            background:#1a1a2e; color:#fff;
+            font-family:'Segoe UI',sans-serif;
+            display:flex; flex-direction:column;
+            align-items:center; justify-content:center;
+            height:100vh; gap:20px; user-select:none;
+        }
+        h2 { font-size:1.4rem; color:#FFD700; }
+        #stats {
+            display:flex; gap:40px; font-size:1rem; font-weight:600;
+        }
+        #stats span { text-align:center; }
+        #stats strong { display:block; font-size:2rem; color:#4A6CF7; }
+        #target {
+            width:120px; height:120px; border-radius:50%;
+            background: radial-gradient(circle at 35% 35%, #FF6B6B, #c0392b);
+            display:flex; align-items:center; justify-content:center;
+            font-size:2.5rem; cursor:pointer;
+            transition:transform .05s;
+            box-shadow:0 0 30px rgba(255,107,107,.5);
+        }
+        #target:active { transform:scale(.9); }
+        #target.hidden { opacity:0; pointer-events:none; }
+        #bar-wrap {
+            width:300px; height:14px;
+            background:rgba(255,255,255,.1);
+            border-radius:7px; overflow:hidden;
+        }
+        #bar { height:100%; background:#4A6CF7; border-radius:7px; transition:width .1s linear; }
+        #msg { font-size:1.1rem; color:#FFD700; min-height:1.5em; text-align:center; }
+        #startBtn {
+            padding:10px 32px; background:#4A6CF7; color:#fff;
+            border:none; border-radius:20px; font-size:1rem; font-weight:700;
+            cursor:pointer;
+        }
+        #startBtn:hover { background:#7B5CF7; }
+    </style>
+</head>
+<body>
+    <h2>⚡ 快速點擊</h2>
+    <div id="stats">
+        <span>剩餘時間<strong id="timer">15</strong></span>
+        <span>點擊次數<strong id="clicks">0</strong></span>
+        <span>分數<strong id="score">0</strong></span>
+    </div>
+    <div id="bar-wrap"><div id="bar" style="width:100%"></div></div>
+    <div id="target" class="hidden">🎯</div>
+    <div id="msg">點擊「開始」挑戰 15 秒！</div>
+    <button id="startBtn" onclick="startGame()">開始遊戲</button>
+
+    <script>
+        let clicks = 0, score = 0, timeLeft = 15, timerInterval = null;
+        const DURATION = 15;
+
+        function startGame() {
+            clicks = 0; score = 0; timeLeft = DURATION;
+            document.getElementById('clicks').textContent = 0;
+            document.getElementById('score').textContent  = 0;
+            document.getElementById('timer').textContent  = DURATION;
+            document.getElementById('bar').style.width    = '100%';
+            document.getElementById('msg').textContent    = '快點擊目標！';
+            document.getElementById('startBtn').style.display = 'none';
+            document.getElementById('target').classList.remove('hidden');
+
+            timerInterval = setInterval(() => {
+                timeLeft -= 0.1;
+                const pct = (timeLeft / DURATION) * 100;
+                document.getElementById('bar').style.width = Math.max(0, pct) + '%';
+                document.getElementById('timer').textContent = Math.ceil(timeLeft);
+
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 100);
+
+            // 移動目標
+            moveTarget();
+        }
+
+        function moveTarget() {
+            const t = document.getElementById('target');
+            const maxX = 280, maxY = 280;
+            t.style.position = 'relative';
+        }
+
+        document.getElementById('target').addEventListener('click', function() {
+            if (timeLeft <= 0) return;
+            clicks++;
+            score += 100 + Math.floor(Math.random() * 50);
+
+            document.getElementById('clicks').textContent = clicks;
+            document.getElementById('score').textContent  = score;
+
+            // 隨機移動（視覺效果）
+            const t = document.getElementById('target');
+            t.style.transform = 'scale(1.15)';
+            setTimeout(() => { t.style.transform = ''; }, 80);
+        });
+
+        function endGame() {
+            clearInterval(timerInterval);
+            document.getElementById('target').classList.add('hidden');
+            document.getElementById('bar').style.width = '0%';
+            document.getElementById('timer').textContent = 0;
+            document.getElementById('msg').textContent =
+                `⏱ 時間到！點擊 ${clicks} 次，得 ${score} 分！`;
+            document.getElementById('startBtn').style.display = 'inline-block';
+            document.getElementById('startBtn').textContent = '再玩一次';
+        }
+    </script>
+</body>
+</html>

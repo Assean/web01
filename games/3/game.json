@@ -1,0 +1,9 @@
+{
+    "entry": {
+        "url": "http://localhost/web01/games/3/index.html"
+    },
+    "score": {
+        "pullUrl": "http://localhost/web01/games/3/api/pull_score.php",
+        "columns": ["玩家名稱", "點擊次數", "分數"]
+    }
+}
